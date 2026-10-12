@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-8px); }
+  40%       { transform: translateX(8px); }
+  60%       { transform: translateX(-6px); }
+  80%       { transform: translateX(6px); }
+}
+.animate-shake { animation: shake 0.5s ease-in-out; }
+
+@theme {
+  --font-headline: 'Plus Jakarta Sans', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  
+  --color-background: #fff8f1;
+  --color-surface: #fff8f1;
+  --color-surface-dim: #e0d9ce;
+  --color-surface-bright: #fff8f1;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #faf3e7;
+  --color-surface-container: #f5ede2;
+  --color-surface-container-high: #efe7dc;
+  --color-surface-container-highest: #e9e1d6;
+  --color-surface-variant: #e9e1d6;
+  
+  --color-on-background: #1e1b15;
+  --color-on-surface: #1e1b15;
+  --color-on-surface-variant: #444845;
+  
+  --color-outline: #747874;
+  --color-outline-variant: #c4c7c3;
+  --color-surface-tint: #5a605c;
+  
+  --color-primary: #090e0b;
+  --color-primary-container: #1f2421;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #868b87;
+  
+  --color-secondary: #3a674f;
+  --color-secondary-container: #bceecf;
+  --color-on-secondary: #ffffff;
+  --color-on-secondary-container: #406d55;
+  --color-on-secondary-fixed-variant: #224f39;
+  
+  --color-tertiary: #170b00;
+  --color-tertiary-container: #312008;
+  --color-on-tertiary: #ffffff;
+  --color-on-tertiary-container: #a08667;
+  
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+  --color-on-error: #ffffff;
+  --color-on-error-container: #93000a;
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+}
+
+.material-symbols-fill {
+  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv05" 1;
+}
+
+/* Specific Japanese Minimalist font & typography rules */
+.font-headline-xl {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 2.5rem;
+  line-height: 3rem;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+
+.font-headline-lg {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 2rem;
+  line-height: 2.5rem;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+
+.font-headline-md {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+
+.font-headline-sm {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  letter-spacing: -0.015em;
+  font-weight: 500;
+}
+
+.font-numeric-hero {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 3rem;
+  line-height: 3.5rem;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+
+.font-numeric-data {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5rem;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+}
+
+.text-label-sm {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
+  letter-spacing: 0.06em;
+}
+
+.text-label-md {
+  font-family: 'Inter', sans-serif;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.04em;
+}

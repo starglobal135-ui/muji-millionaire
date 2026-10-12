@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global catch-all default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Health / connection test document
+    match /test/connection {
+      allow read: if true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUser(data, userId) {
+      return data.id is string && data.id == userId &&
+        data.email is string && data.email.size() <= 150 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 150));
+    }
+
+    function isValidHolding(data, userId) {
+      return data.id is string && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == userId &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+        data.tickerOrSpec is string && data.tickerOrSpec.size() > 0 && data.tickerOrSpec.size() <= 150 &&
+        data.category in [
+          'Physical Gold & Bullion',
+          'Stocks & Equities',
+          'Halal Islamic ETFs',
+          'Crypto & Digital Reserves',
+          'Commodities & Other Metals'
+        ] &&
+        data.custody in [
+          'Physical Vault',
+          'Shares App',
+          'Capital.com',
+          'Coinbase',
+          'Cold Storage',
+          'Allocated Vault'
+        ] &&
+        data.complianceStatus in [
+          'Halal Approved',
+          '100% Shariah Compliant',
+          'Halal Approved (Spot)',
+          'Halal',
+          'Purify Divs',
+          'Screened Compliant'
+        ] &&
+        data.quantity is number && data.quantity >= 0 &&
+        data.quantityUnit is string && data.quantityUnit.size() <= 32 &&
+        data.unitPrice is number && data.unitPrice >= 0 &&
+        data.gainLoss is number &&
+        data.isZakatable is bool &&
+        (!('purifyDivsPercentage' in data) || (data.purifyDivsPercentage is number && data.purifyDivsPercentage >= 0 && data.purifyDivsPercentage <= 100)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        (!('lastUpdated' in data) || (data.lastUpdated is string && data.lastUpdated.size() <= 64));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming(), userId);
+      allow update: if isOwner(userId) && isValidUser(incoming(), userId) &&
+        incoming().id == existing().id;
+      allow delete: if isOwner(userId);
+
+      match /holdings/{holdingId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(holdingId) && isValidHolding(incoming(), userId) &&
+          incoming().id == holdingId;
+        allow update: if isOwner(userId) && isValidId(holdingId) && isValidHolding(incoming(), userId) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId;
+        allow delete: if isOwner(userId) && isValidId(holdingId);
+      }
+    }
+  }
+}

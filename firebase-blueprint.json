@@ -1,0 +1,143 @@
+{
+  "entities": {
+    "user": {
+      "title": "User Profile",
+      "description": "Profile metadata for authenticated investor",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "email"]
+    },
+    "holding": {
+      "title": "Portfolio Holding",
+      "description": "Shariah compliant portfolio holding record",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "tickerOrSpec": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Physical Gold & Bullion",
+            "Stocks & Equities",
+            "Halal Islamic ETFs",
+            "Crypto & Digital Reserves",
+            "Commodities & Other Metals"
+          ]
+        },
+        "custody": {
+          "type": "string",
+          "enum": [
+            "Physical Vault",
+            "Shares App",
+            "Capital.com",
+            "Coinbase",
+            "Cold Storage",
+            "Allocated Vault"
+          ]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "quantityUnit": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "gainLoss": {
+          "type": "number"
+        },
+        "complianceStatus": {
+          "type": "string",
+          "enum": [
+            "Halal Approved",
+            "100% Shariah Compliant",
+            "Halal Approved (Spot)",
+            "Halal",
+            "Purify Divs",
+            "Screened Compliant"
+          ]
+        },
+        "purifyDivsPercentage": {
+          "type": "number"
+        },
+        "isZakatable": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "lastUpdated": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "tickerOrSpec",
+        "category",
+        "custody",
+        "quantity",
+        "quantityUnit",
+        "unitPrice",
+        "gainLoss",
+        "complianceStatus",
+        "isZakatable"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User profile collection"
+    },
+    "/users/{userId}/holdings/{holdingId}": {
+      "schema": "holding",
+      "description": "User specific portfolio holdings collection"
+    }
+  }
+}

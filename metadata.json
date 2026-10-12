@@ -1,0 +1,6 @@
+{
+  "name": "MUJI-Millionaire",
+  "description": "Shariah-compliant asset architecture, Halal portfolio ledger, AAOIFI screening, and Zakat purification platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
