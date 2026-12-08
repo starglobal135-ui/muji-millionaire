@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AssetCategory, CustodyPlatform, HoldingItem, ShariahCompliance } from '../types';
 import { formatCurrency } from '../utils/formatters';
+import { APPS_SCRIPT_URL } from '../config';
 
 interface AddHoldingModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ const DEFAULT_PLATFORMS = [
   'Coinbase', 'N26', 'Shares App', 'Revolut', 'Physical Vault',
   'Cold Storage', 'Allocated Vault', 'Capital.com', 'Degiro', 'Trading 212',
 ];
+
 
 export const AddHoldingModal: React.FC<AddHoldingModalProps> = ({
   isOpen,
@@ -44,6 +46,10 @@ export const AddHoldingModal: React.FC<AddHoldingModalProps> = ({
   const [buyPrice, setBuyPrice] = useState<string>('');
   const [buyDate, setBuyDate] = useState<string>('');
   const [fees, setFees] = useState<string>('');
+  const [priceLoading, setPriceLoading] = useState(false);
+  const [priceSource, setPriceSource] = useState<string | null>(null);
+  const [cleanTicker, setCleanTicker] = useState('');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (initialCategory) {
@@ -81,6 +87,75 @@ export const AddHoldingModal: React.FC<AddHoldingModalProps> = ({
     }
   }, [initialCategory, isOpen]);
 
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    const ticker = tickerOrSpec.trim().toUpperCase();
+
+    if (category === 'Cash') {
+      setUnitPrice('1.00');
+      setPriceSource('Fixed');
+      return;
+    }
+
+    if (category === 'Real Estate / Land' || !ticker) {
+      setPriceSource(null);
+      setPriceLoading(false);
+      return;
+    }
+
+    debounceRef.current = setTimeout(async () => {
+      setPriceLoading(true);
+      setPriceSource(null);
+      try {
+        if (category === 'Cryptocurrency') {
+          const searchRes = await fetch(
+            `https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(ticker)}`
+          );
+          const searchData = await searchRes.json();
+          const match = (searchData.coins as Array<{ id: string; symbol: string }>)
+            ?.find((c) => c.symbol.toUpperCase() === ticker);
+          if (!match) { setPriceSource('not_found'); return; }
+          const priceRes = await fetch(
+            `https://api.coingecko.com/api/v3/simple/price?ids=${match.id}&vs_currencies=eur`
+          );
+          const priceData = await priceRes.json();
+          if (priceData[match.id]?.eur) {
+            setUnitPrice(String(priceData[match.id].eur));
+            setPriceSource('CoinGecko');
+            setCleanTicker(ticker);
+          } else {
+            setPriceSource('not_found');
+          }
+        } else {
+          const url = `${APPS_SCRIPT_URL}?action=getPrice&ticker=${encodeURIComponent(ticker)}&category=${encodeURIComponent(category)}`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (data.price !== undefined) {
+            setUnitPrice(String(data.price));
+            setPriceSource(data.source || 'Live');
+            setCleanTicker(ticker);
+          } else {
+            setPriceSource('not_found');
+          }
+        }
+      } catch {
+        setPriceSource('not_found');
+      } finally {
+        setPriceLoading(false);
+      }
+    }, 600);
+
+    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+  }, [tickerOrSpec, category]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      setPriceLoading(false);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const numQty = parseFloat(quantity) || 0;
@@ -99,6 +174,7 @@ export const AddHoldingModal: React.FC<AddHoldingModalProps> = ({
 
     onAddHolding({
       name: name.trim(),
+      ticker: cleanTicker || undefined,
       tickerOrSpec: tickerOrSpec.trim() || `${category} Position`,
       category,
       custody,
@@ -123,6 +199,9 @@ export const AddHoldingModal: React.FC<AddHoldingModalProps> = ({
     setBuyPrice('');
     setBuyDate('');
     setFees('');
+    setCleanTicker('');
+    setPriceSource(null);
+    setPriceLoading(false);
   };
 
   return (
@@ -313,16 +392,26 @@ export const AddHoldingModal: React.FC<AddHoldingModalProps> = ({
               <label className="block text-xs font-semibold text-[#444845] mb-1">
                 Price per Unit (€)
               </label>
-              <input
-                id="modal-price"
-                type="number"
-                step="any"
-                value={unitPrice}
-                onChange={(e) => setUnitPrice(e.target.value)}
-                placeholder="380.00"
-                required
-                className="w-full bg-white border border-[#c4c7c3] rounded-lg px-3 py-2 text-xs font-normal text-[#090e0b] placeholder:text-[#747874] focus:outline-none focus:border-[#090e0b]"
-              />
+              <div className="relative">
+                <input
+                  id="modal-price"
+                  type="number"
+                  step="any"
+                  value={unitPrice}
+                  onChange={(e) => { setUnitPrice(e.target.value); setPriceSource(null); }}
+                  placeholder="380.00"
+                  required
+                  className="w-full bg-white border border-[#c4c7c3] rounded-lg px-3 py-2 text-xs font-normal text-[#090e0b] placeholder:text-[#747874] focus:outline-none focus:border-[#090e0b] pr-7"
+                />
+                {priceLoading && (
+                  <span className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 border-2 border-[#3a674f] border-t-transparent rounded-full animate-spin" />
+                )}
+              </div>
+              {priceSource && !priceLoading && (
+                priceSource === 'not_found'
+                  ? <p className="text-[11px] text-amber-600 mt-0.5">Price not found — enter manually</p>
+                  : <p className="text-[11px] text-[#3a674f] mt-0.5">Live · {priceSource}</p>
+              )}
             </div>
           </div>
 

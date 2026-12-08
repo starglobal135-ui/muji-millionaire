@@ -35,7 +35,8 @@ const PLATFORMS_SHEET  = 'Platforms';
 const HOLDINGS_COLS = [
   'id', 'name', 'tickerOrSpec', 'category', 'custody',
   'quantity', 'quantityUnit', 'complianceStatus', 'purifyDivsPercentage',
-  'buyPrice', 'buyDate', 'fees', 'notes', 'createdAt', 'updatedAt'
+  'buyPrice', 'buyDate', 'fees', 'notes', 'createdAt', 'updatedAt',
+  'ticker', 'debtToEquity'
 ];
 
 // Column order for Prices sheet
@@ -64,6 +65,8 @@ function doGet(e) {
       result = { categories: getList(CATEGORIES_SHEET) };
     } else if (action === 'getPlatforms') {
       result = { platforms: getList(PLATFORMS_SHEET) };
+    } else if (action === 'getPrice') {
+      result = getSinglePrice(e.parameter.ticker, e.parameter.category);
     } else {
       result = { error: 'Unknown GET action: ' + action };
     }
@@ -111,6 +114,46 @@ function jsonOut(data) {
   return ContentService
     .createTextOutput(JSON.stringify(data))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ─── SINGLE PRICE LOOKUP ─────────────────────────────────────
+function getSinglePrice(ticker, category) {
+  if (!ticker) return { error: 'No ticker' };
+  ticker = ticker.toUpperCase();
+
+  if (category === 'Cash') return { price: 1.0, source: 'Fixed' };
+
+  if (category === 'Cryptocurrency') {
+    var searchResp = UrlFetchApp.fetch('https://api.coingecko.com/api/v3/search?query=' + ticker, { muteHttpExceptions: true });
+    var searchData = JSON.parse(searchResp.getContentText());
+    var match = null;
+    if (searchData.coins) {
+      for (var i = 0; i < searchData.coins.length; i++) {
+        if (searchData.coins[i].symbol.toUpperCase() === ticker) { match = searchData.coins[i]; break; }
+      }
+    }
+    if (!match) return { error: 'Unknown crypto ticker: ' + ticker };
+    var priceResp = UrlFetchApp.fetch('https://api.coingecko.com/api/v3/simple/price?ids=' + match.id + '&vs_currencies=eur', { muteHttpExceptions: true });
+    var priceData = JSON.parse(priceResp.getContentText());
+    if (priceData[match.id] && priceData[match.id].eur) return { price: priceData[match.id].eur, source: 'CoinGecko' };
+    return { error: 'CoinGecko returned no price' };
+  }
+
+  if ((category === 'Stocks / Shares' || category === 'ETFs / Mutual Funds') && FMP_API_KEY) {
+    var fmpResp = UrlFetchApp.fetch('https://financialmodelingprep.com/api/v3/quote/' + ticker + '?apikey=' + FMP_API_KEY, { muteHttpExceptions: true });
+    var fmpData = JSON.parse(fmpResp.getContentText());
+    if (Array.isArray(fmpData) && fmpData[0] && fmpData[0].price) return { price: fmpData[0].price, source: 'FMP' };
+    return { error: 'FMP returned no price' };
+  }
+
+  if (category === 'Physical Precious Metals' && METAL_PRICE_API_KEY) {
+    var mResp = UrlFetchApp.fetch('https://api.metalpriceapi.com/v1/latest?api_key=' + METAL_PRICE_API_KEY + '&base=EUR&currencies=' + ticker, { muteHttpExceptions: true });
+    var mData = JSON.parse(mResp.getContentText());
+    if (mData.success && mData.rates && mData.rates[ticker]) return { price: 1 / mData.rates[ticker], source: 'MetalPriceAPI' };
+    return { error: 'MetalPriceAPI returned no price' };
+  }
+
+  return { error: 'No price source available for this category' };
 }
 
 // ─── HOLDINGS — READ ────────────────────────────────────────
